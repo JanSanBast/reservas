@@ -18,4 +18,9 @@ public class PistaService
     {
         return repository.findAllByOrderByNombre().stream().map(p -> new PistaRespuesta(p.getId(), p.getNombre(), p.getDeporte().getNombre())).toList();
     }
+
+    public Pista getPistaById(Long idPista)
+    {
+        return repository.findById(idPista).orElse(null);
+    }
 }

@@ -2,7 +2,7 @@
 
 API REST para gestionar las reservas de las pistas de un club deportivo, hecha con Java y Spring Boot.
 
-Es un proyecto personal en desarrollo. Ahora mismo permite consultar pistas, deportes y socios. Lo siguiente es crear y cancelar reservas.
+Es un proyecto personal en desarrollo. Ahora mismo permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Lo siguiente es impedir que dos personas reserven la misma pista a la vez.
 
 ## Tecnologías
 
@@ -11,6 +11,7 @@ Es un proyecto personal en desarrollo. Ahora mismo permite consultar pistas, dep
 - Spring Data JPA (Hibernate)
 - Flyway para las migraciones de la base de datos
 - Maven
+- JUnit, AssertJ y Testcontainers para las pruebas
 
 ## Cómo arrancarlo
 
@@ -32,6 +33,20 @@ Cuando la consola muestre `Started ReservasApplication`, abre <http://localhost:
 
 Para borrar los datos y empezar de cero, para la aplicación y ejecuta `docker compose down -v`.
 
+## Pruebas
+
+Con Docker en marcha:
+
+```bash
+# Windows
+.\mvnw.cmd test
+
+# Linux o macOS
+sh mvnw test
+```
+
+Las pruebas del horario y de los huecos libres son Java puro. Las de crear y cancelar reservas usan un PostgreSQL real que Testcontainers arranca y borra solo.
+
 ## Endpoints
 
 | Método | Ruta | Devuelve |
@@ -39,6 +54,10 @@ Para borrar los datos y empezar de cero, para la aplicación y ejecuta `docker c
 | `GET` | `/pistas` | Las pistas con su deporte, ordenadas por nombre |
 | `GET` | `/deportes` | Los deportes, ordenados por nombre |
 | `GET` | `/socios` | Los socios, ordenados por nombre |
+| `GET` | `/socios/{id}/reservas` | Las reservas de un socio, por fecha |
+| `GET` | `/pistas/{id}/disponibilidad?fecha=2027-01-15` | Los huecos libres de una pista ese día |
+| `POST` | `/reservas` | La reserva creada (`201`) |
+| `POST` | `/reservas/{id}/cancelacion` | Nada (`204`) |
 
 Ejemplo de respuesta de `/pistas`:
 
@@ -49,11 +68,50 @@ Ejemplo de respuesta de `/pistas`:
 ]
 ```
 
+Para crear una reserva se envía este JSON a `/reservas`. La duración va en minutos:
+
+```json
+{ "idPista": 1, "idSocio": 1, "inicio": "2027-01-15T10:30:00", "minutos": 90 }
+```
+
+Con esa reserva, la disponibilidad de la pista queda así:
+
+```json
+{
+  "idPista": 1,
+  "nombrePista": "Pista 1",
+  "fecha": "2027-01-15",
+  "huecosLibres": [
+    { "inicio": "2027-01-15T08:00:00", "fin": "2027-01-15T10:30:00" },
+    { "inicio": "2027-01-15T12:00:00", "fin": "2027-01-15T22:00:00" }
+  ]
+}
+```
+
+## Reglas de las reservas
+
+- El club abre de 8:00 a 22:00, y la reserva tiene que caber entera en ese horario.
+- Empiezan en punto o a y media, y duran 60 o 90 minutos.
+- No se puede reservar en el pasado.
+- Una pista no puede tener dos reservas que se solapen. Dos seguidas sí.
+- Cada socio puede tener como máximo dos reservas futuras confirmadas.
+- Se puede cancelar hasta 24 horas antes, y una sola vez.
+
+Los errores llegan en formato `ProblemDetail`:
+
+| Código | Cuándo |
+| --- | --- |
+| `400` | La petición no es válida, por ejemplo si la hora está fuera del horario |
+| `404` | No existe el socio, la pista o la reserva |
+| `422` | La petición es válida pero incumple una regla, por ejemplo si hay un solape |
+
 ## Modelo de datos
 
 ```mermaid
 erDiagram
     DEPORTE ||--o{ PISTA : "se juega en"
+    PISTA ||--o{ RESERVA : "se reserva en"
+    SOCIO ||--o{ RESERVA : "hace"
     DEPORTE {
         bigint id PK
         varchar nombre UK
@@ -68,11 +126,20 @@ erDiagram
         varchar nombre
         varchar email UK
     }
+    RESERVA {
+        bigint id PK
+        bigint id_socio FK
+        bigint id_pista FK
+        varchar estado_reserva
+        timestamp inicio
+        timestamp fin
+        timestamp creada_en
+    }
 ```
 
 ## Estructura
 
-El código se organiza por funcionalidad: `pista`, `deporte` y `socio`. En cada paquete, la petición sigue el mismo camino:
+El código se organiza por funcionalidad: `pista`, `deporte`, `socio`, `reserva` y `disponibilidad`. Lo que comparten, como los errores y el horario del club, está en `comun`. La petición sigue el mismo camino:
 
 `Controller` (HTTP) → `Service` (lógica) → `Repository` (base de datos)
 
@@ -81,15 +148,17 @@ Las tablas se definen en `src/main/resources/db/migration`.
 ## Decisiones de diseño
 
 - **`deporte` es una tabla, no un texto en `pista`.** La clave foránea impide que una pista tenga un deporte que no existe.
-- **`pista` no guarda si está disponible.** Todas las pistas se pueden usar siempre, y si una está ocupada dependerá de sus reservas.
+- **`pista` no guarda si está disponible.** Todas las pistas se pueden usar siempre, y si una está ocupada depende de sus reservas.
 - **Flyway crea las tablas y Hibernate solo las valida.** Así los cambios del esquema quedan en archivos SQL versionados.
 - **`/pistas` carga el deporte en la misma consulta.** Con `@EntityGraph` se evita el problema N+1, es decir, una consulta extra por cada deporte.
+- **Los huecos libres se calculan, no se guardan.** Salen de las reservas confirmadas del día, así que siempre están al día.
+- **Cancelar no borra la reserva.** Cambia su estado a `CANCELADA`, y así el historial se conserva y el hueco vuelve a quedar libre.
 - **La API devuelve `record` propios en lugar de las entidades.** Se puede cambiar una tabla sin cambiar la respuesta de la API.
 
 ## Próximos pasos
 
 - [x] Consultar pistas, deportes y socios
-- [ ] Crear y cancelar reservas, con sus reglas y pruebas
+- [x] Crear y cancelar reservas, con sus reglas y pruebas
 - [ ] Impedir que dos personas reserven la misma pista a la vez
 - [ ] Informe de ocupación por pista y semana
 - [ ] Usuarios y permisos

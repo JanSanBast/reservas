@@ -18,4 +18,9 @@ public class SocioService
     {
         return repository.findAllByOrderByNombre().stream().map(s -> new SocioRespuesta(s.getId(), s.getNombre(), s.getEmail())).toList();
     }
+
+    public Socio getSocioById(Long idSocio)
+    {
+        return repository.findById(idSocio).orElse(null);
+    }
 }
