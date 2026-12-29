@@ -66,6 +66,7 @@ public class DisponibilidadServiceTest
         socio = new Socio();
         socio.setNombre("Ejemplo");
         socio.setEmail("ejemplo@example.com");
+        socio.setContrasena("no se usa");
         socioRepository.save(socio);
     }
 

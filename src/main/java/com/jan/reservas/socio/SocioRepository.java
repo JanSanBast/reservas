@@ -13,4 +13,6 @@ public interface SocioRepository extends JpaRepository<Socio, Long>
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Socio> findWithLockById(Long idSocio);
+
+    Optional<Socio> findByEmail(String email);
 }

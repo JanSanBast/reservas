@@ -169,6 +169,7 @@ class CrearReservaTest
         Socio socio = new Socio();
         socio.setNombre(nombre);
         socio.setEmail(nombre.toLowerCase() + "@example.com");
+        socio.setContrasena("no se usa");
 
         return socioRepository.save(socio);
     }
