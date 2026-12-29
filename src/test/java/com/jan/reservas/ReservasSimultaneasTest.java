@@ -3,6 +3,7 @@ package com.jan.reservas;
 import com.jan.reservas.reserva.CrearReservaPeticion;
 import com.jan.reservas.reserva.ReservaRepository;
 import com.jan.reservas.reserva.ReservaService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,7 @@ public class ReservasSimultaneasTest
     private ReservaRepository reservaRepository;
 
     @BeforeEach
+    @AfterEach
     void limpiar()
     {
         reservaRepository.deleteAll();
