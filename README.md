@@ -11,6 +11,7 @@ Es un proyecto personal en desarrollo. Permite crear y cancelar reservas y ver q
 - Spring Data JPA (Hibernate)
 - Flyway para las migraciones de la base de datos
 - Maven
+- springdoc-openapi (Swagger UI) para la documentación de la API
 - JUnit, AssertJ y Testcontainers para las pruebas
 
 ## Cómo arrancarlo
@@ -29,7 +30,7 @@ sh mvnw spring-boot:run
 
 Spring Boot arranca PostgreSQL con Docker y Flyway crea las tablas con datos de ejemplo. La primera vez tarda más porque descarga las dependencias y la imagen de PostgreSQL.
 
-Cuando la consola muestre `Started ReservasApplication`, abre <http://localhost:8080/pistas>.
+Cuando la consola muestre `Started ReservasApplication`, abre <http://localhost:8080/swagger-ui.html>. Ahí puedes ver todos los endpoints y probarlos desde el navegador.
 
 Para borrar los datos y empezar de cero, para la aplicación y ejecuta `docker compose down -v`.
 
@@ -45,7 +46,7 @@ Con Docker en marcha:
 sh mvnw test
 ```
 
-Las pruebas del horario y de los huecos libres son Java puro. Las de crear y cancelar reservas usan un PostgreSQL real que Testcontainers arranca y borra solo.
+Las pruebas del horario y de los huecos libres son Java puro. Las de crear y cancelar reservas usan un PostgreSQL real que Testcontainers arranca y borra solo. GitHub Actions las ejecuta todas en cada push.
 
 ## Endpoints
 
@@ -120,6 +121,8 @@ Comprobar una regla y después guardar no basta cuando llegan dos peticiones a l
 
 - **Una pista no puede tener reservas solapadas: restricción de exclusión en PostgreSQL.** Funciona como un `UNIQUE`, pero compara rangos de tiempo. La regla la garantiza la base de datos, también si alguien inserta datos sin pasar por la API. Las reservas canceladas no cuentan.
 - **Un socio no puede superar dos reservas futuras: bloqueo pesimista.** Aquí hay que contar filas, y una restricción de exclusión no sirve para eso. Antes de contar se bloquea la fila del socio con `SELECT ... FOR UPDATE`. La segunda petición del mismo socio espera a que termine la primera y ya cuenta su reserva.
+
+Además, al crear una reserva se bloquea también la fila de la pista. Sin ese bloqueo, dos peticiones idénticas podían insertar a la vez y quedarse esperando la una a la otra, y PostgreSQL cortaba una con un `deadlock`. Con él, la segunda espera su turno antes de comprobar nada. Siempre se bloquea primero al socio y después la pista, para que no se pueda formar una espera circular.
 
 La comprobación de solape en Java se mantiene: en el caso normal da un error claro sin llegar a intentar el `INSERT`.
 
