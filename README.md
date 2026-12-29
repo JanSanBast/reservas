@@ -1,5 +1,7 @@
 # Reservas de pistas
 
+[![CI](https://github.com/JanSanBast/reservas/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JanSanBast/reservas/actions/workflows/ci.yml)
+
 API REST para gestionar las reservas de las pistas de un club deportivo, hecha con Java y Spring Boot.
 
 Es un proyecto personal en desarrollo. Permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Aunque dos personas pidan la misma pista en el mismo instante, solo una la consigue. Lo siguiente es un informe de ocupación.
