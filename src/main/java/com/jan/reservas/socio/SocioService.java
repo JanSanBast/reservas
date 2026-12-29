@@ -23,4 +23,9 @@ public class SocioService
     {
         return repository.findById(idSocio).orElse(null);
     }
+
+    public Socio getSocioByIdLock(Long idSocio)
+    {
+        return repository.findWithLockById(idSocio).orElse(null);
+    }
 }
