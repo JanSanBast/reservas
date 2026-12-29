@@ -23,4 +23,9 @@ public class PistaService
     {
         return repository.findById(idPista).orElse(null);
     }
+
+    public Pista getPistaByIdLock(Long idPista)
+    {
+        return repository.findWithLockById(idPista).orElse(null);
+    }
 }

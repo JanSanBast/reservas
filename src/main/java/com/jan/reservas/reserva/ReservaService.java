@@ -40,8 +40,8 @@ public class ReservaService
 
         if (HorarioClub.validar(peticion.inicio(), peticion.minutos()))
         {
-            Socio socio = socioService.getSocioById(peticion.idSocio());
-            Pista pista = pistaService.getPistaById(peticion.idPista());
+            Socio socio = socioService.getSocioByIdLock(peticion.idSocio());
+            Pista pista = pistaService.getPistaByIdLock(peticion.idPista());
 
             if (socio == null) throw new NoEncontradoException(String.format("No existe el socio con id: %d", peticion.idSocio()));
 

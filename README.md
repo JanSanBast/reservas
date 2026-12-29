@@ -2,7 +2,7 @@
 
 API REST para gestionar las reservas de las pistas de un club deportivo, hecha con Java y Spring Boot.
 
-Es un proyecto personal en desarrollo. Ahora mismo permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Lo siguiente es impedir que dos personas reserven la misma pista a la vez.
+Es un proyecto personal en desarrollo. Permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Aunque dos personas pidan la misma pista en el mismo instante, solo una la consigue. Lo siguiente es un informe de ocupación.
 
 ## Tecnologías
 
@@ -105,6 +105,28 @@ Los errores llegan en formato `ProblemDetail`:
 | `404` | No existe el socio, la pista o la reserva |
 | `422` | La petición es válida pero incumple una regla, por ejemplo si hay un solape |
 
+## Reservas simultáneas
+
+Comprobar una regla y después guardar no basta cuando llegan dos peticiones a la vez. Entre los dos pasos puede colarse la otra:
+
+| Momento | Ana | Bea |
+| --- | --- | --- |
+| 1 | ¿Está libre la pista? Sí | |
+| 2 | | ¿Está libre la pista? Sí |
+| 3 | Guarda su reserva | |
+| 4 | | Guarda su reserva |
+
+`@Transactional` no lo evita, porque Bea no ve la reserva de Ana hasta que la transacción de Ana termina. El problema afecta a dos reglas y cada una se resuelve de forma distinta:
+
+- **Una pista no puede tener reservas solapadas: restricción de exclusión en PostgreSQL.** Funciona como un `UNIQUE`, pero compara rangos de tiempo. La regla la garantiza la base de datos, también si alguien inserta datos sin pasar por la API. Las reservas canceladas no cuentan.
+- **Un socio no puede superar dos reservas futuras: bloqueo pesimista.** Aquí hay que contar filas, y una restricción de exclusión no sirve para eso. Antes de contar se bloquea la fila del socio con `SELECT ... FOR UPDATE`. La segunda petición del mismo socio espera a que termine la primera y ya cuenta su reserva.
+
+La comprobación de solape en Java se mantiene: en el caso normal da un error claro sin llegar a intentar el `INSERT`.
+
+`ReservasSimultaneasTest` lanza dos peticiones a la vez para cada regla y lo repite 50 veces.
+
+**Limitación conocida:** el límite por socio solo se aplica a través de la API. Quien inserte reservas directamente en la base de datos puede saltárselo.
+
 ## Modelo de datos
 
 ```mermaid
@@ -159,6 +181,6 @@ Las tablas se definen en `src/main/resources/db/migration`.
 
 - [x] Consultar pistas, deportes y socios
 - [x] Crear y cancelar reservas, con sus reglas y pruebas
-- [ ] Impedir que dos personas reserven la misma pista a la vez
+- [x] Impedir que dos personas reserven la misma pista a la vez
 - [ ] Informe de ocupación por pista y semana
 - [ ] Usuarios y permisos
