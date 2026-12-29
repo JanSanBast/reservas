@@ -4,7 +4,7 @@
 
 API REST para gestionar las reservas de las pistas de un club deportivo, hecha con Java y Spring Boot.
 
-Es un proyecto personal en desarrollo. Permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Aunque dos personas pidan la misma pista en el mismo instante, solo una la consigue. Lo siguiente es un informe de ocupación.
+Es un proyecto personal en desarrollo. Permite crear y cancelar reservas y ver qué horas tiene libres cada pista. Aunque dos personas pidan la misma pista en el mismo instante, solo una la consigue. También calcula la ocupación de cada pista por semana. Lo siguiente son los usuarios y permisos.
 
 ## Tecnologías
 
@@ -59,6 +59,7 @@ Las pruebas del horario y de los huecos libres son Java puro. Las de crear y can
 | `GET` | `/socios` | Los socios, ordenados por nombre |
 | `GET` | `/socios/{id}/reservas` | Las reservas de un socio, por fecha |
 | `GET` | `/pistas/{id}/disponibilidad?fecha=2027-01-15` | Los huecos libres de una pista ese día |
+| `GET` | `/informes/ocupacion?fechaInicio=2027-01-11&fechaFin=2027-01-31` | El porcentaje de ocupación de cada pista por semana |
 | `POST` | `/reservas` | La reserva creada (`201`) |
 | `POST` | `/reservas/{id}/cancelacion` | Nada (`204`) |
 
@@ -132,6 +133,25 @@ La comprobación de solape en Java se mantiene: en el caso normal da un error cl
 
 **Limitación conocida:** el límite por socio solo se aplica a través de la API. Quien inserte reservas directamente en la base de datos puede saltárselo.
 
+## Informe de ocupación
+
+Para cada pista y semana, calcula las horas reservadas sobre las horas en que el club está abierto. Una semana completa tiene 98 horas. Si el periodo empieza o acaba a mitad de semana, solo cuentan los días incluidos. Las pistas sin reservas salen con un 0 y las reservas canceladas no cuentan.
+
+### Rendimiento
+
+El informe busca las reservas por fecha, así que se probó un índice en `reserva(inicio)`. Estos son los tiempos de la consulta con 102.200 reservas, medidos con `EXPLAIN ANALYZE`:
+
+| Periodo | Sin índice | Con índice |
+| --- | --- | --- |
+| Una semana | 6,4 ms (`Seq Scan`) | 1,5 ms (`Index Scan`) |
+| Un año, en una sola consulta | 53 ms (`Seq Scan`) | 55 ms (`Seq Scan`) |
+
+En una semana, el índice evita leer casi toda la tabla y la consulta tarda unas cuatro veces menos. Con el año entero PostgreSQL no lo usa: todas las reservas entran en el periodo, así que leer la tabla de una vez es más barato que pasar por el índice.
+
+Al informe le sirve siempre, porque hace una consulta por semana.
+
+Para repetir la medición, los datos están en `scripts/datos_de_prueba.sql`.
+
 ## Modelo de datos
 
 ```mermaid
@@ -166,7 +186,7 @@ erDiagram
 
 ## Estructura
 
-El código se organiza por funcionalidad: `pista`, `deporte`, `socio`, `reserva` y `disponibilidad`. Lo que comparten, como los errores y el horario del club, está en `comun`. La petición sigue el mismo camino:
+El código se organiza por funcionalidad: `pista`, `deporte`, `socio`, `reserva`, `disponibilidad` e `informe`. Lo que comparten, como los errores y el horario del club, está en `comun`. La petición sigue el mismo camino:
 
 `Controller` (HTTP) → `Service` (lógica) → `Repository` (base de datos)
 
@@ -187,5 +207,5 @@ Las tablas se definen en `src/main/resources/db/migration`.
 - [x] Consultar pistas, deportes y socios
 - [x] Crear y cancelar reservas, con sus reglas y pruebas
 - [x] Impedir que dos personas reserven la misma pista a la vez
-- [ ] Informe de ocupación por pista y semana
+- [x] Informe de ocupación por pista y semana
 - [ ] Usuarios y permisos
