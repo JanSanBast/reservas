@@ -23,6 +23,8 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 @SpringBootTest
 public class ReservasSimultaneasTest
 {
+    private static final LocalDateTime HORA_TEST = LocalDate.now().plusDays(7).atTime(10, 0);
+
     @Autowired
     private ReservaService reservaService;
 
@@ -39,7 +41,7 @@ public class ReservasSimultaneasTest
     @RepeatedTest(50)
     void soloEntraUnaDeDosReservasSimultaneas() throws Exception
     {
-        LocalDateTime inicio = LocalDate.now().plusDays(7).atTime(10, 0);
+        LocalDateTime inicio = HORA_TEST;
         var salida = new CountDownLatch(1);
 
         try (var hilos = Executors.newFixedThreadPool(2))
@@ -52,6 +54,25 @@ public class ReservasSimultaneasTest
         }
 
         assertThat(reservaRepository.count()).isEqualTo(1);
+    }
+
+    @RepeatedTest(50)
+    void socioNoSuperaElLimiteConReservasSimultaneas() throws Exception
+    {
+        LocalDateTime inicio = HORA_TEST;
+        reservaService.crear(new CrearReservaPeticion(1L, 1L, inicio.minusDays(1), 60));
+
+        var salida = new CountDownLatch(1);
+        try (var hilos = Executors.newFixedThreadPool(2))
+        {
+            var primeraReserva = hilos.submit(intento(salida, 1L, inicio));
+            var segundaReserva = hilos.submit(intento(salida, 1L, inicio.plusDays(1)));
+            salida.countDown();
+
+            assertThat(List.of(primeraReserva.get(), segundaReserva.get())).containsExactlyInAnyOrder(true, false);
+        }
+
+        assertThat(reservaRepository.count()).isEqualTo(2);
     }
 
     private Callable<Boolean> intento(CountDownLatch salida, Long idSocio, LocalDateTime inicio)
