@@ -126,8 +126,8 @@ class CrearReservaTest
     @Test
     void aceptaReservaSiLasAnterioresYaHanPasado()
     {
-        reservaRepository.save(new Reserva(silvia, pista, HORA_TEST.minusDays(2), HORA_TEST.minusDays(2).plusMinutes(60)));
-        reservaRepository.save(new Reserva(silvia, pista, HORA_TEST.minusDays(1), HORA_TEST.minusDays(1).plusMinutes(60)));
+        reservaRepository.save(new Reserva(silvia, pista, LocalDateTime.now().minusDays(2), LocalDateTime.now().minusDays(2).plusMinutes(60)));
+        reservaRepository.save(new Reserva(silvia, pista, LocalDateTime.now().minusDays(1), LocalDateTime.now().minusDays(1).plusMinutes(60)));
 
         CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), silvia.getId(), HORA_TEST, 90);
 
