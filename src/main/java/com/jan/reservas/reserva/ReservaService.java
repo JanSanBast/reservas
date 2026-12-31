@@ -32,7 +32,7 @@ public class ReservaService
     }
 
     @Transactional
-    public ReservaRespuesta crear(CrearReservaPeticion peticion)
+    public ReservaRespuesta crear(Long idSocio, CrearReservaPeticion peticion)
     {
         ReservaRespuesta reservaRespuesta = null;
 
@@ -40,16 +40,16 @@ public class ReservaService
 
         if (HorarioClub.validar(peticion.inicio(), peticion.minutos()))
         {
-            Socio socio = socioService.getSocioByIdLock(peticion.idSocio());
+            Socio socio = socioService.getSocioByIdLock(idSocio);
             Pista pista = pistaService.getPistaByIdLock(peticion.idPista());
 
-            if (socio == null) throw new NoEncontradoException(String.format("No existe el socio con id: %d", peticion.idSocio()));
+            if (socio == null) throw new NoEncontradoException(String.format("No existe el socio con id: %d", idSocio));
 
             if (pista == null) throw new NoEncontradoException(String.format("No existe la pista con id: %d", peticion.idPista()));
 
             if (repository.existeSolapeConOtrasReservasConfirmadas(peticion.idPista(), peticion.inicio(), peticion.inicio().plusMinutes(peticion.minutos()))) throw new ReglaIncumplidaException("La reserva que se intenta crear se solapa con una ya creada");
 
-            if (repository.getNumReservasConfirmadasBySocio(peticion.idSocio(), LocalDateTime.now()) > 1) throw new ReglaIncumplidaException(String.format("El socio %d ya tiene dos o más reservas futuras confirmadas", peticion.idSocio()));
+            if (repository.getNumReservasConfirmadasBySocio(idSocio, LocalDateTime.now()) > 1) throw new ReglaIncumplidaException(String.format("El socio %d ya tiene dos o más reservas futuras confirmadas", idSocio));
 
             Reserva reserva = new Reserva(socio, pista, peticion.inicio(), peticion.inicio().plusMinutes(peticion.minutos()));
             repository.save(reserva);

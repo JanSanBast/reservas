@@ -71,9 +71,9 @@ class CrearReservaTest
     {
         reservaRepository.save(new Reserva(silvia, pista, HORA_TEST, HORA_TEST.plusMinutes(60)));
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), jose.getId(), HORA_TEST.plusMinutes(30), 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST.plusMinutes(30), 60);
 
-        assertThatThrownBy(() -> reservaService.crear(peticion)).isInstanceOf(ReglaIncumplidaException.class).hasMessageContaining("La reserva que se intenta crear se solapa con una ya creada");
+        assertThatThrownBy(() -> reservaService.crear(jose.getId(), peticion)).isInstanceOf(ReglaIncumplidaException.class).hasMessageContaining("La reserva que se intenta crear se solapa con una ya creada");
     }
 
     @Test
@@ -81,9 +81,9 @@ class CrearReservaTest
     {
         reservaRepository.save(new Reserva(silvia, pista, HORA_TEST, HORA_TEST.plusMinutes(60)));
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), jose.getId(), HORA_TEST.plusMinutes(60), 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST.plusMinutes(60), 60);
 
-        assertThatCode(() -> reservaService.crear(peticion)).doesNotThrowAnyException();
+        assertThatCode(() -> reservaService.crear( jose.getId(), peticion)).doesNotThrowAnyException();
     }
 
     @Test
@@ -93,9 +93,9 @@ class CrearReservaTest
         reserva.setEstadoReserva(Reserva.EstadoReserva.CANCELADA);
         reservaRepository.save(reserva);
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), jose.getId(), HORA_TEST, 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST, 60);
 
-        assertThatCode(() -> reservaService.crear(peticion)).doesNotThrowAnyException();
+        assertThatCode(() -> reservaService.crear(jose.getId(), peticion)).doesNotThrowAnyException();
     }
 
     @Test
@@ -104,9 +104,9 @@ class CrearReservaTest
         reservaRepository.save(new Reserva(silvia, pista, HORA_TEST.plusDays(2), HORA_TEST.plusDays(2).plusMinutes(60)));
         reservaRepository.save(new Reserva(silvia, pista, HORA_TEST.plusDays(1), HORA_TEST.plusDays(1).plusMinutes(60)));
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), silvia.getId(), HORA_TEST, 90);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST, 90);
 
-        assertThatThrownBy(() -> reservaService.crear(peticion)).isInstanceOf(ReglaIncumplidaException.class).hasMessageContaining(String.format("El socio %d ya tiene dos o más reservas futuras confirmadas", silvia.getId()));
+        assertThatThrownBy(() -> reservaService.crear(silvia.getId(), peticion)).isInstanceOf(ReglaIncumplidaException.class).hasMessageContaining(String.format("El socio %d ya tiene dos o más reservas futuras confirmadas", silvia.getId()));
     }
 
     @Test
@@ -118,9 +118,9 @@ class CrearReservaTest
 
         reservaRepository.save(new Reserva(silvia, pista, HORA_TEST.plusDays(1), HORA_TEST.plusDays(1).plusMinutes(60)));
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), silvia.getId(), HORA_TEST.plusDays(2), 90);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST.plusDays(2), 90);
 
-        assertThatCode(() -> reservaService.crear(peticion)).doesNotThrowAnyException();
+        assertThatCode(() -> reservaService.crear(silvia.getId(), peticion)).doesNotThrowAnyException();
     }
 
     @Test
@@ -129,17 +129,17 @@ class CrearReservaTest
         reservaRepository.save(new Reserva(silvia, pista, LocalDateTime.now().minusDays(2), LocalDateTime.now().minusDays(2).plusMinutes(60)));
         reservaRepository.save(new Reserva(silvia, pista, LocalDateTime.now().minusDays(1), LocalDateTime.now().minusDays(1).plusMinutes(60)));
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), silvia.getId(), HORA_TEST, 90);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST, 90);
 
-        assertThatCode(() -> reservaService.crear(peticion)).doesNotThrowAnyException();
+        assertThatCode(() -> reservaService.crear(silvia.getId(), peticion)).doesNotThrowAnyException();
     }
 
     @Test
     void rechazaReservaPasada()
     {
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), jose.getId(), LocalDateTime.now().minusDays(1), 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), LocalDateTime.now().minusDays(1), 60);
 
-        assertThatThrownBy(() -> reservaService.crear(peticion)).isInstanceOf(PeticionNoValidaException.class).hasMessageContaining("La reserva no puede ser anterior a la fecha actual");
+        assertThatThrownBy(() -> reservaService.crear(jose.getId(), peticion)).isInstanceOf(PeticionNoValidaException.class).hasMessageContaining("La reserva no puede ser anterior a la fecha actual");
     }
 
     @Test
@@ -148,9 +148,9 @@ class CrearReservaTest
         Pista pista = new Pista();
         pista.setId(-1L);
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), jose.getId(), HORA_TEST.plusMinutes(60), 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST.plusMinutes(60), 60);
 
-        assertThatThrownBy(() -> reservaService.crear(peticion)).isInstanceOf(NoEncontradoException.class).hasMessageContaining(String.format("No existe la pista con id: %d", pista.getId()));
+        assertThatThrownBy(() -> reservaService.crear(jose.getId(), peticion)).isInstanceOf(NoEncontradoException.class).hasMessageContaining(String.format("No existe la pista con id: %d", pista.getId()));
     }
 
     @Test
@@ -159,9 +159,9 @@ class CrearReservaTest
         Socio socio = new Socio();
         socio.setId(-1L);
 
-        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), socio.getId(), HORA_TEST.plusMinutes(60), 60);
+        CrearReservaPeticion peticion = new CrearReservaPeticion(pista.getId(), HORA_TEST.plusMinutes(60), 60);
 
-        assertThatThrownBy(() -> reservaService.crear(peticion)).isInstanceOf(NoEncontradoException.class).hasMessageContaining(String.format("No existe el socio con id: %d", socio.getId()));
+        assertThatThrownBy(() -> reservaService.crear(socio.getId(), peticion)).isInstanceOf(NoEncontradoException.class).hasMessageContaining(String.format("No existe el socio con id: %d", socio.getId()));
     }
 
     private Socio crearSocio(String nombre)

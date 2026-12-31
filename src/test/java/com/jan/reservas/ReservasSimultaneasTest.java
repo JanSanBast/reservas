@@ -60,7 +60,7 @@ public class ReservasSimultaneasTest
     void socioNoSuperaElLimiteConReservasSimultaneas() throws Exception
     {
         LocalDateTime inicio = HORA_TEST;
-        reservaService.crear(new CrearReservaPeticion(1L, 1L, inicio.minusDays(1), 60));
+        reservaService.crear(1L, new CrearReservaPeticion(1L, inicio.minusDays(1), 60));
 
         var salida = new CountDownLatch(1);
         try (var hilos = Executors.newFixedThreadPool(2))
@@ -82,7 +82,7 @@ public class ReservasSimultaneasTest
             salida.await();
             try
             {
-                reservaService.crear(new CrearReservaPeticion(1L, idSocio, inicio, 60));
+                reservaService.crear(idSocio, new CrearReservaPeticion(1L, inicio, 60));
                 return true;
             }
             catch (RuntimeException e)
